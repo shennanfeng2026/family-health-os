@@ -1,0 +1,533 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNKNOWN
+}
+
+enum BloodType {
+  A
+  B
+  AB
+  O
+  UNKNOWN
+}
+
+enum Relationship {
+  SELF
+  SPOUSE
+  CHILD
+  FATHER
+  MOTHER
+  OTHER
+}
+
+enum HealthProfileType {
+  PAST_ILLNESS
+  ALLERGY
+  SURGERY
+  FAMILY_HISTORY
+  LONG_TERM_MEDICATION
+  OTHER
+}
+
+enum HealthProfileCertainty {
+  CONFIRMED
+  SUSPECTED
+  SELF_OBSERVED
+  FAMILY_REPORTED
+  UNCERTAIN
+}
+
+enum HealthProfileSource {
+  HOSPITAL
+  CHECKUP
+  SELF_OBSERVATION
+  FAMILY_DESCRIPTION
+  MEDICATION_REACTION
+  OTHER
+  UNKNOWN
+}
+
+enum HealthProfileTimePrecision {
+  EXACT_DATE
+  YEAR_MONTH
+  YEAR_ONLY
+  APPROXIMATE
+  UNKNOWN
+}
+
+enum HealthProfileSeverity {
+  MILD
+  MODERATE
+  SEVERE
+  UNKNOWN
+}
+
+enum HealthProfileFrequency {
+  ONCE
+  OCCASIONAL
+  SEASONAL
+  RECURRENT
+  CHRONIC
+  RESOLVED
+  UNKNOWN
+}
+
+enum ReportType {
+  LAB_TEST
+  CT
+  MRI
+  ULTRASOUND
+  PATHOLOGY
+  PHYSICAL_EXAM
+  OTHER
+}
+
+enum FileType {
+  PDF
+  JPG
+  PNG
+  OTHER
+}
+
+enum ReminderType {
+  VACCINATION
+  MEDICATION
+  FOLLOW_UP
+  PHYSICAL_EXAM
+  OTHER
+}
+
+enum InsuranceType {
+  MILLION_MEDICAL
+  CRITICAL_ILLNESS
+  ACCIDENT
+  TERM_LIFE
+  ANNUITY
+  EDUCATION
+  PENSION
+  AUTO
+  HOME_PROPERTY
+  OTHER
+}
+
+enum InsuranceStatus {
+  ACTIVE
+  EXPIRED
+  PAID_UP
+  SURRENDERED
+  CLAIMED
+  UNKNOWN
+}
+
+model FamilyMember {
+  id           String       @id @default(cuid())
+  name         String
+  gender       Gender       @default(UNKNOWN)
+  birthDate    DateTime?
+  bloodType    BloodType    @default(UNKNOWN)
+  heightCm     Float?
+  weightKg     Float?
+  phone        String?
+  relationship Relationship
+  avatarFileId String?
+
+  healthProfileEntries HealthProfileEntry[]
+  physicalExams        PhysicalExam[]
+  medicalVisits        MedicalVisit[]
+  healthReports        HealthReport[]
+  treatmentEvents      TreatmentEvent[]
+  vaccinations         VaccinationRecord[]
+  medications          MedicationRecord[]
+  reminders            Reminder[]
+  aiHealthSummaries    AiHealthSummary[]
+  files                FileAsset[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([relationship])
+  @@index([name])
+}
+
+model HealthProfileEntry {
+  id              String                     @id @default(cuid())
+  memberId        String
+  type            HealthProfileType
+  title           String
+  description     String
+  occurredAt      DateTime?
+  approximateTime String?
+  certainty       HealthProfileCertainty     @default(UNCERTAIN)
+  source          HealthProfileSource        @default(UNKNOWN)
+  timePrecision   HealthProfileTimePrecision @default(UNKNOWN)
+  severity        HealthProfileSeverity      @default(UNKNOWN)
+  frequency       HealthProfileFrequency     @default(UNKNOWN)
+  relatedPeople   String?
+
+  member FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([memberId])
+  @@index([type])
+  @@index([occurredAt])
+}
+
+model PhysicalExam {
+  id       String   @id @default(cuid())
+  memberId String
+  examDate DateTime
+
+  heightCm Float?
+  weightKg Float?
+  bmi      Float?
+
+  systolicBp  Int?
+  diastolicBp Int?
+
+  fastingGlucose   Float?
+  hba1c            Float?
+  totalCholesterol Float?
+  triglycerides    Float?
+  ldl              Float?
+  hdl              Float?
+  uricAcid         Float?
+
+  liverFunction  String?
+  kidneyFunction String?
+  notes          String?
+
+  member          FamilyMember         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  treatmentEvents TreatmentEventExam[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([memberId])
+  @@index([examDate])
+}
+
+model MedicalVisit {
+  id             String   @id @default(cuid())
+  memberId       String
+  visitDate      DateTime
+  hospital       String?
+  department     String?
+  doctor         String?
+  chiefComplaint String?
+  diagnosis      String?
+  treatmentPlan  String?
+  notes          String?
+
+  member          FamilyMember          @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  files           FileAsset[]
+  treatmentEvents TreatmentEventVisit[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([memberId])
+  @@index([visitDate])
+  @@index([hospital])
+  @@index([department])
+}
+
+model HealthReport {
+  id         String     @id @default(cuid())
+  memberId   String
+  reportType ReportType
+  title      String
+  reportDate DateTime
+  summary    String?
+  reportText String?
+  aiAnalysis String?
+  analyzedAt DateTime?
+
+  member          FamilyMember           @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  files           FileAsset[]
+  treatmentEvents TreatmentEventReport[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([memberId])
+  @@index([reportType])
+  @@index([reportDate])
+}
+
+model TreatmentEvent {
+  id         String    @id @default(cuid())
+  memberId   String
+  title      String
+  eventDate  DateTime
+  endDate    DateTime?
+  context    String?
+  aiSummary  String?
+  analyzedAt DateTime?
+  disclaimer String    @default("本分析仅供参考，不能替代专业医生意见。")
+
+  member      FamilyMember               @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  reports     TreatmentEventReport[]
+  visits      TreatmentEventVisit[]
+  exams       TreatmentEventExam[]
+  medications TreatmentEventMedication[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([memberId])
+  @@index([eventDate])
+  @@index([analyzedAt])
+}
+
+model TreatmentEventReport {
+  id       String @id @default(cuid())
+  eventId  String
+  reportId String
+
+  event  TreatmentEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  report HealthReport   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, reportId])
+  @@index([eventId])
+  @@index([reportId])
+}
+
+model TreatmentEventVisit {
+  id      String @id @default(cuid())
+  eventId String
+  visitId String
+
+  event TreatmentEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  visit MedicalVisit   @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, visitId])
+  @@index([eventId])
+  @@index([visitId])
+}
+
+model TreatmentEventExam {
+  id      String @id @default(cuid())
+  eventId String
+  examId  String
+
+  event TreatmentEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  exam  PhysicalExam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, examId])
+  @@index([eventId])
+  @@index([examId])
+}
+
+model VaccinationRecord {
+  id              String    @id @default(cuid())
+  memberId        String
+  vaccineName     String
+  vaccinationDate DateTime
+  nextDueDate     DateTime?
+  notes           String?
+
+  member FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([memberId])
+  @@index([nextDueDate])
+}
+
+model MedicationRecord {
+  id           String    @id @default(cuid())
+  memberId     String
+  medicineName String
+  dosage       String?
+  frequency    String?
+  startDate    DateTime
+  endDate      DateTime?
+  isActive     Boolean   @default(true)
+  notes        String?
+
+  member          FamilyMember               @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  treatmentEvents TreatmentEventMedication[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([memberId])
+  @@index([isActive])
+  @@index([startDate])
+  @@index([endDate])
+}
+
+model TreatmentEventMedication {
+  id           String @id @default(cuid())
+  eventId      String
+  medicationId String
+
+  event      TreatmentEvent   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  medication MedicationRecord @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, medicationId])
+  @@index([eventId])
+  @@index([medicationId])
+}
+
+model Reminder {
+  id          String       @id @default(cuid())
+  memberId    String
+  type        ReminderType
+  title       String
+  description String?
+  remindAt    DateTime
+  isCompleted Boolean      @default(false)
+
+  member FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([memberId])
+  @@index([type])
+  @@index([remindAt])
+  @@index([isCompleted])
+}
+
+model AiHealthSummary {
+  id            String   @id @default(cuid())
+  memberId      String
+  title         String
+  summary       String
+  riskHints     String?
+  trendAnalysis String?
+  disclaimer    String   @default("本分析仅供参考，不能替代专业医生意见。")
+  generatedAt   DateTime @default(now())
+
+  member FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@index([generatedAt])
+}
+
+model InsurancePolicy {
+  id                 String          @id @default(cuid())
+  policyName         String
+  insuranceCompany   String?
+  insuranceType      InsuranceType
+  policyHolder       String?
+  insuredPerson      String?
+  beneficiary        String?
+  policyNumber       String?
+  effectiveDate      DateTime?
+  expiryDate         DateTime?
+  nextPremiumDueDate DateTime?
+  paymentMethod      String?
+  annualPremium      Float?
+  coverageAmount     Float?
+  status             InsuranceStatus @default(UNKNOWN)
+  notes              String?
+  aiSummary          String?
+  analyzedAt         DateTime?
+
+  files            FileAsset[]
+  premiumReminders InsurancePremiumReminder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([insuranceType])
+  @@index([status])
+  @@index([policyHolder])
+  @@index([insuredPerson])
+  @@index([expiryDate])
+  @@index([nextPremiumDueDate])
+}
+
+model InsurancePremiumReminder {
+  id          String   @id @default(cuid())
+  policyId    String
+  dueDate     DateTime
+  title       String
+  amount      Float?
+  isCompleted Boolean  @default(false)
+  notes       String?
+
+  policy InsurancePolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([policyId])
+  @@index([dueDate])
+  @@index([isCompleted])
+}
+
+model InsuranceClaim {
+  id               String   @id @default(cuid())
+  incidentDate     DateTime
+  claimantName     String
+  insuranceCompany String?
+  insuranceProduct String?
+  requestedAmount  Float?
+  paidAmount       Float?
+  notes            String?
+
+  files FileAsset[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([incidentDate])
+  @@index([claimantName])
+  @@index([insuranceCompany])
+}
+
+model FileAsset {
+  id                String  @id @default(cuid())
+  memberId          String
+  medicalVisitId    String?
+  healthReportId    String?
+  insurancePolicyId String?
+  insuranceClaimId  String?
+
+  fileType     FileType
+  originalName String
+  storedName   String
+  mimeType     String
+  sizeBytes    Int
+  path         String
+
+  member          FamilyMember     @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  medicalVisit    MedicalVisit?    @relation(fields: [medicalVisitId], references: [id], onDelete: SetNull)
+  healthReport    HealthReport?    @relation(fields: [healthReportId], references: [id], onDelete: SetNull)
+  insurancePolicy InsurancePolicy? @relation(fields: [insurancePolicyId], references: [id], onDelete: SetNull)
+  insuranceClaim  InsuranceClaim?  @relation(fields: [insuranceClaimId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@index([memberId])
+  @@index([medicalVisitId])
+  @@index([healthReportId])
+  @@index([insurancePolicyId])
+  @@index([insuranceClaimId])
+  @@index([fileType])
+}

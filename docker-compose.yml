@@ -1,0 +1,10 @@
+services:
+  family-health-os:
+    build: .
+    ports:
+      - "127.0.0.1:3300:3000"
+    environment:
+      DATABASE_URL: "file:/app/data/prod.db"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads

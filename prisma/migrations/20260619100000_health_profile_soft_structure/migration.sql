@@ -1,0 +1,7 @@
+ALTER TABLE "HealthProfileEntry" ADD COLUMN "approximateTime" TEXT;
+ALTER TABLE "HealthProfileEntry" ADD COLUMN "certainty" TEXT NOT NULL DEFAULT 'UNCERTAIN';
+ALTER TABLE "HealthProfileEntry" ADD COLUMN "source" TEXT NOT NULL DEFAULT 'UNKNOWN';
+ALTER TABLE "HealthProfileEntry" ADD COLUMN "timePrecision" TEXT NOT NULL DEFAULT 'UNKNOWN';
+ALTER TABLE "HealthProfileEntry" ADD COLUMN "severity" TEXT NOT NULL DEFAULT 'UNKNOWN';
+ALTER TABLE "HealthProfileEntry" ADD COLUMN "frequency" TEXT NOT NULL DEFAULT 'UNKNOWN';
+ALTER TABLE "HealthProfileEntry" ADD COLUMN "relatedPeople" TEXT;

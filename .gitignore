@@ -1,0 +1,28 @@
+node_modules
+.next
+.env
+.env.local
+.env.*.local
+.DS_Store
+tsconfig.tsbuildinfo
+
+# Local health data and generated SQLite files.
+data/*.db
+data/*.db-journal
+*.db
+*.db-journal
+
+# User uploads may contain personal medical files. Keep only placeholders.
+uploads/*
+uploads/**/*
+!uploads/.gitkeep
+!uploads/avatars/
+!uploads/avatars/.gitkeep
+!uploads/visits/
+!uploads/visits/.gitkeep
+!uploads/reports/
+!uploads/reports/.gitkeep
+!uploads/insurance/
+!uploads/insurance/.gitkeep
+!uploads/vaccinations/
+!uploads/vaccinations/.gitkeep
